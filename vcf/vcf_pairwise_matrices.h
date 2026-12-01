@@ -42,7 +42,7 @@ void free_genotype_info(GenotypeInfo *gt_info);
 PairwiseMatrices *init_pairwise_matrices(const bcf_hdr_t *hdr);
 void free_pairwise_matrices(PairwiseMatrices *pairwise_matrices);
 int save_pairwise_matrices_bin(const char *filename1, const char *filename2, PairwiseMatrices *pairwise_matrices);
-int save_pairwise_matrices_txt(const char *filename1, const char *filename2, PairwiseMatrices *pairwise_matrices);
+int save_pairwise_matrices_tsv(const char *filename1, const char *filename2, PairwiseMatrices *pairwise_matrices);
 
 // Others
 char *format_regions(char *list[], int start_idx, int n);

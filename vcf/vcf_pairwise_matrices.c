@@ -505,50 +505,73 @@ int save_pairwise_matrices_bin(const char *filename1, const char *filename2, Pai
     return 0;  // -1 matrice non valida, -2 problema file, 0 successo
 }
 
-int save_pairwise_matrices_txt(const char *filename1, const char *filename2, PairwiseMatrices *pairwise_matrices) {
+int save_pairwise_matrices_tsv(const char *filename1, const char *filename2, PairwiseMatrices *pairwise_matrices) {
 
-    if (!pairwise_matrices || !pairwise_matrices->dist_matrix || !pairwise_matrices->dist_matrix[0] || pairwise_matrices->pm_info.n_samples <= 0){
+    if (!pairwise_matrices ||
+        !pairwise_matrices->dist_matrix ||
+        !pairwise_matrices->sim_matrix ||
+        pairwise_matrices->pm_info.n_samples <= 0 ||
+        !pairwise_matrices->pm_info.samples ||
+        !pairwise_matrices->dist_matrix[0] ||
+        !pairwise_matrices->sim_matrix[0] ||
+        !filename1 || !filename2) {
         return -1;
     }
+
+    int n = pairwise_matrices->pm_info.n_samples;
+    char **samples = pairwise_matrices->pm_info.samples;
 
     FILE *file = fopen(filename1, "w");
     if (!file) {
         return -2;
     }
 
-    int n = pairwise_matrices->pm_info.n_samples;
+    fprintf(file, "sample");
+    for (int j = 0; j < n; j++) {
+        fprintf(file, "\t%s", samples[j]);
+    }
+    fprintf(file, "\n");
 
     for (int i = 0; i < n; i++) {
-        for (int j = 0; j < n; j++) {
-            fprintf(file, "%f", pairwise_matrices->dist_matrix[i][j]);
+        fprintf(file, "%s", samples[i]);
 
-            if (j < n - 1)
-                fprintf(file, " ");
+        for (int j = 0; j < n; j++) {
+            fprintf(file, "\t%f", pairwise_matrices->dist_matrix[i][j]);
         }
+
         fprintf(file, "\n");
     }
 
-    fclose(file);
-
+    if (ferror(file) || fclose(file) != 0) {
+        return -2;
+    }
 
     file = fopen(filename2, "w");
     if (!file) {
         return -2;
     }
 
-    for (int i = 0; i < n; i++) {
-        for (int j = 0; j < n; j++) {
-            fprintf(file, "%f", pairwise_matrices->sim_matrix[i][j]);
+    fprintf(file, "sample");
+    for (int j = 0; j < n; j++) {
+        fprintf(file, "\t%s", samples[j]);
+    }
+    fprintf(file, "\n");
 
-            if (j < n - 1)
-                fprintf(file, " ");
+    for (int i = 0; i < n; i++) {
+        fprintf(file, "%s", samples[i]);
+
+        for (int j = 0; j < n; j++) {
+            fprintf(file, "\t%f", pairwise_matrices->sim_matrix[i][j]);
         }
+
         fprintf(file, "\n");
     }
 
-    fclose(file);
+    if (ferror(file) || fclose(file) != 0) {
+        return -2;
+    }
 
-    return 0; // -1 matrice non valida, -2 problema file, 0 successo
+    return 0; // -1 dati non validi, -2 problema file, 0 successo
 }
 
 

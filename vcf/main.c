@@ -26,7 +26,7 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    int saved = save_pairwise_matrices_txt(filename_out1, filename_out2, pairwise_matrices);
+    int saved = save_pairwise_matrices_tsv(filename_out1, filename_out2, pairwise_matrices);
 
     free_pairwise_matrices(pairwise_matrices);
     free(regions);
