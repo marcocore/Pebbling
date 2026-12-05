@@ -31,10 +31,19 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    PathCover *pc = NULL; // replace with obtainPathCover(graph);
-
+    /*
+    PathCover *pc = obtainPathCover(graph);
     uint32_t k = pc->k;
     uint32_t *pc_idx = pc->idx;
+    */
+
+    uint32_t k = graph->n_walk;
+
+    int32_t *f2r = malloc(n_vtx * sizeof(*f2r));
+    if (f2r == NULL) {
+        fprintf(stderr, "Memory allocation error\n");
+        return 1;
+    }
 
     size_t n_cells = (size_t)n_vtx * k;
     int32_t *u = malloc(n_cells * sizeof(*u));
@@ -51,14 +60,9 @@ int main(int argc, char *argv[])
     }
 
 
-    int32_t *f2r = malloc(n_vtx * sizeof(*f2r));
-    if (f2r == NULL) {
-        fprintf(stderr, "Memory allocation error\n");
-        return 1;
-    }
-
+    
     for (uint32_t c = 0; c < k; c++) {
-        const gfa_walk_t *w = &graph->walk[pc_idx[c]];
+        const gfa_walk_t *w = &graph->walk[c]; // const gfa_walk_t *w = &graph->walk[pc_idx[c]];
 
         for (int32_t j = 0; j < w->n_v; j++) {
             uint32_t v = w->v[j];
@@ -71,8 +75,12 @@ int main(int argc, char *argv[])
     }
 
     for (uint32_t c = 0; c < k; c++) {
-        const gfa_walk_t *w = &graph->walk[pc_idx[c]];
-        f2r = NULL; // replace with first2reach(w);
+        const gfa_walk_t *w = &graph->walk[c]; // const gfa_walk_t *w = &graph->walk[pc_idx[c]];
+        first2reach(f2r, w, n_vtx);
+        if (f2r == NULL) {
+            fprintf(stderr, "Memory allocation error\n");
+            return 1;
+        }
 
         for (uint32_t  v = 0; v < n_vtx; v++) {
 
@@ -81,6 +89,7 @@ int main(int argc, char *argv[])
                 u[(size_t)v * k + c] = 0; // replace with obtainSecondSmallest(f);
             }  
         }
+        free(f2r);
     }
 
     //doAlgo1WithOtherTest();
@@ -89,7 +98,7 @@ int main(int argc, char *argv[])
     free(u);
     free(cov);
     free(pos);
-    free(pc);
+    //free(pc);
 
     return 0;
 }
