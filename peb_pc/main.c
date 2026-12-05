@@ -18,12 +18,13 @@ int main(int argc, char *argv[])
     }
     uint32_t n_vtx = gfa_n_vtx(graph);
 
-    int32_t inf = (int32_t)n_vtx;
-
     int32_t *cov = malloc(n_vtx * sizeof(*cov));
     if (cov == NULL) {
         fprintf(stderr, "Memory allocation error\n");
         return 1;
+    }
+    for (uint32_t v = 0; v < n_vtx; v++) {
+        cov[v] = -1;
     }
 
     int32_t *pos = calloc(n_vtx, sizeof(*pos));
@@ -56,12 +57,6 @@ int main(int argc, char *argv[])
     for (size_t i = 0; i < n_cells; i++)
         u[i] = (int32_t)n_vtx;
 
-    for (uint32_t v = 0; v < n_vtx; v++) {
-        cov[v] = -1;
-    }
-
-
-    
     for (uint32_t c = 0; c < k; c++) {
         const gfa_walk_t *w = &graph->walk[c]; // const gfa_walk_t *w = &graph->walk[pc_idx[c]];
 
@@ -83,7 +78,7 @@ int main(int argc, char *argv[])
             return 1;
         }
 
-        for (uint32_t  v = 0; v < n_vtx; v++) {
+        for (uint32_t v = 0; v < n_vtx; v++) {
 
             uint32_t out_degree = gfa_arc_n(graph, v);
             if (out_degree >= 2) {
