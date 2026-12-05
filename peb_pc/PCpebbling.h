@@ -1,4 +1,4 @@
 typedef struct {
-    int *idx; // array degli indici nel gfa dei walk di C
-    int k; // dimensione path cover
+    uint32_t *idx; // array degli indici nel gfa dei walk di C
+    uint32_t k; // dimensione path cover
 } PathCover;
