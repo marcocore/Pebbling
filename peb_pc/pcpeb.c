@@ -1,9 +1,9 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include "gfa.h"
-#include "PCpebbling.h"
+#include "pcpeb.h"
 
-PCpebData *set_PCpebbling(char *gfa) {
+PCpebData *pcpeb_init(char *gfa) {
 
     PCpebData *data = malloc(sizeof(*data));
     if (!data) {
@@ -64,7 +64,6 @@ PCpebData *set_PCpebbling(char *gfa) {
     for (size_t i = 0; i < n_cells; i++)
         u[i] = (int32_t)n_vtx;
 
-
     for (uint32_t c = 0; c < k; c++) {
         const gfa_walk_t *w = &graph->walk[c];
         for (int32_t j = 0; j < w->n_v; j++) {
@@ -83,7 +82,7 @@ PCpebData *set_PCpebbling(char *gfa) {
     data->u = u;
     data->k = k;
 
-    set_u(data, f2r);
+    pcpeb_set_u(data, f2r);
 
     free(f2r);
 
@@ -91,7 +90,7 @@ PCpebData *set_PCpebbling(char *gfa) {
 
 }
 
-void free_PCpebbling(PCpebData *data) {
+void pcpeb_free(PCpebData *data) {
     gfa_destroy(data->graph);
     free(data->cov);
     free(data->pos);
@@ -99,7 +98,7 @@ void free_PCpebbling(PCpebData *data) {
     free(data);
 }
 
-void set_u(PCpebData *data, int32_t *f2r) {
+void pcpeb_set_u(PCpebData *data, int32_t *f2r) {
 
     if (!data || !f2r) {
         return;
@@ -112,19 +111,19 @@ void set_u(PCpebData *data, int32_t *f2r) {
 
     for (uint32_t c = 0; c < k; c++) {
         const gfa_walk_t *w = &graph->walk[c];
-        first2reach(f2r, w, n_vtx);
+        pcpeb_first2reach(f2r, w, n_vtx);
         
         for (uint32_t v = 0; v < n_vtx; v++) {
 
             uint32_t out_degree = gfa_arc_n(graph, v);
             if (out_degree >= 2) {
-                u[(size_t)v * k + c] = getSecondSmallest(f2r, n_vtx);
+                u[(size_t)v * k + c] = pcpeb_get_m2(f2r, n_vtx);
             }  
         }
     }
 }
 
-void first2reach(int32_t *f2r, const gfa_walk_t *w, uint32_t n_vtx) {
+void pcpeb_first2reach(int32_t *f2r, const gfa_walk_t *w, uint32_t n_vtx) {
     if (f2r == NULL || w == NULL)
         return;
 
@@ -143,7 +142,7 @@ void first2reach(int32_t *f2r, const gfa_walk_t *w, uint32_t n_vtx) {
 
 }
 
-int32_t getSecondSmallest(int32_t *f2r, uint32_t n_vtx) {
+int32_t pcpeb_get_m2(int32_t *f2r, uint32_t n_vtx) {
     int32_t min1 = f2r[0];
     int32_t min2 = f2r[1];
 
