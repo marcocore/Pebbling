@@ -142,24 +142,25 @@ void pcpeb_first2reach(int32_t *f2r, const gfa_walk_t *w, uint32_t n_vtx) {
 
 }
 
-int32_t pcpeb_get_m2(int32_t *f2r, uint32_t n_vtx) {
-    int32_t min1 = f2r[0];
-    int32_t min2 = f2r[1];
+int32_t pcpeb_get_m2(const gfa_t *graph, uint32_t v, int32_t *f2r) {
+    uint32_t n_vtx = gfa_n_vtx(graph);
+    int32_t m1 = n_vtx, m2 = n_vtx;
+    const gfa_arc_t *a = gfa_arc_a(graph, v);
+    uint32_t out_degree = gfa_arc_n(graph, v);
 
-    if (min2 < min1) {
-        int32_t temp = min1;
-        min1 = min2;
-        min2 = temp;
-    }
+    for (uint32_t t = 0; t < out_degree; t++) {
+        if (a[t].del)
+            continue;
 
-    for (uint32_t i = 2; i < n_vtx; i++) {
-        if (f2r[i] < min1) {
-            min2 = min1;
-            min1 = f2r[i];
-        } else if (f2r[i] < min2) {
-            min2 = f2r[i];
+        int32_t fz = f2r[a[t].w];
+        if (fz < m1) {
+            m2 = m1;
+            m1 = fz;
+        }
+        else if (fz < m2) {
+            m2 = fz;
         }
     }
 
-    return min2;
+    return m2;
 }

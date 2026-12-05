@@ -18,6 +18,6 @@ PCpebData *pcpeb_init(char *gfa);
 void pcpeb_set_u(PCpebData *data, int32_t *f2r);
 void pcpeb_free(PCpebData *data);
 void pcpeb_first2reach(int32_t *f2r, const gfa_walk_t *w, uint32_t n_vtx);
-int32_t pcpeb_get_m2(int32_t *f2r, uint32_t n_vtx);
+int32_t pcpeb_get_m2(const gfa_t *graph, uint32_t v, int32_t *f2r);
 
 #endif
