@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include "gfa.h"
 #include "PCpebbling.h"
 
@@ -32,7 +33,7 @@ int main(int argc, char *argv[])
     }
 
     /*
-    PathCover *pc = obtainPathCover(graph);
+    PathCover *pc = getPathCover(graph);
     uint32_t k = pc->k;
     uint32_t *pc_idx = pc->idx;
     */
@@ -86,7 +87,7 @@ int main(int argc, char *argv[])
 
             uint32_t out_degree = gfa_arc_n(graph, v);
             if (out_degree >= 2) {
-                u[(size_t)v * k + c] = 0; // replace with obtainSecondSmallest(f);
+                u[(size_t)v * k + c] = getSecondSmallest(f2r, n_vtx);
             }  
         }
         free(f2r);
