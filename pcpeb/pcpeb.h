@@ -1,6 +1,20 @@
 #ifndef PCPEB_H
 #define PCPEB_H
 
+#include <stdint.h>
+#include <stdlib.h>
+#include "gfa.h"
+
+/*
+*   v1 assumption:
+*   - GFA is topologically ordered and well-formed
+*   - Every link in the GFA is covered by at least one walk
+*   - No deleted links
+*   - Walks only step into '+' vertices
+*/
+
+
+
 typedef struct {
     uint32_t *idx; // array degli indici nel gfa dei walk di C
     uint32_t k; // dimensione path cover

@@ -63,7 +63,7 @@ PCpebData *pcpeb_init(const char *gfa) {
     }
 
     Guardian *pebbling = malloc(k * sizeof(*pebbling));
-    if (!u) {
+    if (!pebbling) {
         gfa_destroy(graph);
         free(data);
         free(cov);
@@ -109,6 +109,8 @@ PCpebData *pcpeb_init(const char *gfa) {
 }
 
 void pcpeb_free(PCpebData *data) {
+    if (!data)
+        return;
     gfa_destroy(data->graph);
     free(data->cov);
     free(data->pos);
@@ -164,8 +166,6 @@ void pcpeb_first2reach(const gfa_t *graph, uint32_t *f2r, const gfa_walk_t *w, u
         uint32_t out_degree = gfa_arc_n(graph, v);
 
         for (uint32_t t = 0; t < out_degree; t++) {
-            if (a[t].del)
-                continue;
             uint32_t fz = f2r[a[t].w];
             if (fz < best)
                 best = fz;
@@ -181,9 +181,6 @@ uint32_t pcpeb_get_m2(const gfa_t *graph, uint32_t *f2r, uint32_t v) {
     uint32_t out_degree = gfa_arc_n(graph, v);
 
     for (uint32_t t = 0; t < out_degree; t++) {
-        if (a[t].del)
-            continue;
-
         uint32_t fz = f2r[a[t].w];
 
         if (fz < m1) {
@@ -220,9 +217,9 @@ void pcpeb_msp(PCpebData *data) {
             uint32_t v = w->v[j];
             uint32_t v_pre = w->v[pre];
 
-            if (u[(size_t)v * k + cov[v_pre]] <= pos[v_pre] ) {
+            if (cov[v_pre] != inf && u[(size_t)v * k + cov[v_pre]] <= pos[v_pre]) {
                 uint32_t v_next = w->v[j+1];
-                printf("Walk %d: (%d, %d)\n", c, v, v_next); // to do: prepend (v, v_next) to Gi;
+                printf("Walk %u: (%u, %u)\n", c, v, v_next); // to do: prepend (v, v_next) to Gi;
                 pre = j;
             }
        }
