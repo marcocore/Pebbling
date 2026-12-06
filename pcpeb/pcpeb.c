@@ -68,9 +68,20 @@ PCpebData *pcpeb_init(const char *gfa) {
         return NULL;
     }
 
-
     for (size_t i = 0; i < n_cells; i++)
         u[i] = inf;
+
+    Guardian *pebbling = malloc(k * sizeof(*pebbling));
+    if (!u) {
+        gfa_destroy(graph);
+        free(data);
+        free(cov);
+        free(pos);
+        free(f2r);
+        free(u);
+        return NULL;
+    }
+
 
     for (uint32_t c = 0; c < k; c++) {
         const gfa_walk_t *w = &graph->walk[c];
@@ -90,6 +101,7 @@ PCpebData *pcpeb_init(const char *gfa) {
     data->pos = pos;
     data->u = u;
     data->k = k;
+    data->pebbling = pebbling;
 
     pcpeb_set_u(data, f2r);
 
@@ -104,6 +116,7 @@ void pcpeb_free(PCpebData *data) {
     free(data->cov);
     free(data->pos);
     free(data->u);
+    free(data->pebbling);
     free(data);
 }
 
@@ -185,4 +198,36 @@ uint32_t pcpeb_get_m2(const gfa_t *graph, uint32_t *f2r, uint32_t v) {
     }
 
     return m2;
+}
+
+void pcpeb_msp(PCpebData *data) {
+    if (!data)
+        return;
+
+    gfa_t *graph = data->graph;
+    uint32_t *cov = data->cov;
+    uint32_t *u = data->u;
+    uint32_t *pos = data->pos;
+    uint32_t k = graph->n_walk;
+    Guardian *pebbling = data->pebbling;
+
+    for (uint32_t c = 0; c < k; c++) {
+
+        gfa_walk_t *w = &graph->walk[c];
+        uint32_t n_v = w->n_v;
+        if (n_v < 2)
+            continue;
+        uint32_t pre = n_v - 1;
+
+        for (uint32_t j = n_v - 1; j-- > 0; ) {
+            uint32_t v = w->v[j];
+            uint32_t v_pre = w->v[pre];
+
+            if (u[(size_t)v * k + cov[v_pre]] <= pos[v_pre] ) {
+                uint32_t v_next = w->v[j+1];
+                //prepend(v, v_next);
+                pre = j;
+            }
+       }
+    }
 }

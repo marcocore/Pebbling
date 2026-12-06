@@ -16,6 +16,8 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
+    pcpeb_msp(data);
+
     pcpeb_free(data);
 
     return 0;
