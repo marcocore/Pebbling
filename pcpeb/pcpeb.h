@@ -1,0 +1,23 @@
+#ifndef PCPEB_H
+#define PCPEB_H
+
+typedef struct {
+    uint32_t *idx; // array degli indici nel gfa dei walk di C
+    uint32_t k; // dimensione path cover
+} PathCover;
+
+typedef struct {
+    gfa_t *graph;
+    uint32_t *cov;
+    uint32_t *pos;
+    uint32_t *u;
+    uint32_t k;
+} PCpebData;
+
+PCpebData *pcpeb_init(const char *gfa);
+void pcpeb_set_u(PCpebData *data, uint32_t *f2r);
+void pcpeb_free(PCpebData *data);
+void pcpeb_first2reach(const gfa_t *graph, uint32_t *f2r, const gfa_walk_t *w, uint32_t n_vtx);
+uint32_t pcpeb_get_m2(const gfa_t *graph, uint32_t *f2r, uint32_t v);
+
+#endif

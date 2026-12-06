@@ -4,8 +4,7 @@
 #include "gfa.h"
 #include "pcpeb.h"
 
-int main(int argc, char *argv[])
-{
+int main(int argc, char *argv[]) {
     if (argc != 2) {
         fprintf(stderr, "Usage: %s <graph.gfa>\n", argv[0]);
         return 1;
