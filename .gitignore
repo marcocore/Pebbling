@@ -1,5 +1,6 @@
 *.gfa
 *.txt
+*.o
 gpeb
 dataset/
-test1
+/pcpeb/pcpeb
