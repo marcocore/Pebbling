@@ -9,21 +9,21 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    char *filename_in = argv[1];
-    char *filename_out1= argv[2];
-    char *filename_out2= argv[3];
+    char *fn_in = argv[1];
+    char *fn_out1= argv[2];
+    char *fn_out2= argv[3];
 
     char *regions = format_regions(argv, 4, argc);
     if (!regions)
         return 1;
 
-    PairwiseMatrices *pairwise_matrices = easy_get_vcf_pairwise_matrices(filename_in, regions, true);
+    PairwiseMatrices *pairwise_matrices = easy_get_vcf_pairwise_matrices(fn_in, regions, true);
     if (!pairwise_matrices) {
         free(regions);
         return 1;
     }
 
-    int saved = save_pairwise_matrices_tsv(filename_out1, filename_out2, pairwise_matrices);
+    int saved = save_pairwise_matrices_tsv(fn_out1, fn_out2, pairwise_matrices);
 
     free_pairwise_matrices(pairwise_matrices);
     free(regions);

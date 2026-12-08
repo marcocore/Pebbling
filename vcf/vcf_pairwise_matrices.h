@@ -24,14 +24,14 @@ typedef struct {
 } PairwiseMatrixInfo;
 
 typedef struct {
-    double *dist_matrix;
-    double *sim_matrix;
+    double *dist_mtx;
+    double *sim_mtx;
     PairwiseMatrixInfo pm_info;
 } PairwiseMatrices;
 
 // Main functions
-PairwiseMatrices *get_vcf_pairwise_matrices(const char *filename, char *regions, bool normalize);
-PairwiseMatrices *easy_get_vcf_pairwise_matrices(const char *filename, char *regions, bool normalize);
+PairwiseMatrices *get_vcf_pairwise_matrices(const char *fn, char *regions, bool normalize);
+PairwiseMatrices *easy_get_vcf_pairwise_matrices(const char *fn, char *regions, bool normalize);
 
 // Genotype functions
 GtComparisonResult gt_cmp(const GenotypeInfo *gt_i, const GenotypeInfo *gt_j, int n_allele);
@@ -41,11 +41,10 @@ void free_genotype_info(GenotypeInfo *gt_info);
 // Matrix functions
 PairwiseMatrices *init_pairwise_matrices(const bcf_hdr_t *hdr);
 void free_pairwise_matrices(PairwiseMatrices *pairwise_matrices);
-int save_pairwise_matrices_bin(const char *filename1, const char *filename2, PairwiseMatrices *pairwise_matrices);
-int save_pairwise_matrices_tsv(const char *filename1, const char *filename2, PairwiseMatrices *pairwise_matrices);
+int save_pairwise_matrices_tsv(const char *fn1, const char *fn2, PairwiseMatrices *pairwise_matrices);
 
 // Others
 char *format_regions(char *list[], int start_idx, int n);
-bcf_srs_t *set_reader_for_pairwise(const char *filename, const char *regions);
+bcf_srs_t *set_reader_for_pairwise(const char *fn, const char *regions);
 
 #endif 
