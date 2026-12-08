@@ -9,7 +9,7 @@
 static inline bool normalize_gt(int32_t *gt, int max_ploidy);
 
 // Main functions
-PairwiseMatrices *get_vcf_pairwise_matrices(const char *filename, char *regions) {
+PairwiseMatrices *get_vcf_pairwise_matrices(const char *filename, char *regions, bool normalize) {
 
     bcf_srs_t *sr = set_reader_for_pairwise(filename, regions);
     if (!sr)
@@ -37,6 +37,7 @@ PairwiseMatrices *get_vcf_pairwise_matrices(const char *filename, char *regions)
     int32_t *gt_arr = NULL;
     int ngt_arr = 0;
     size_t n = (size_t)n_samples;
+    int n_variants = 0;
 
     GenotypeInfo **gt_info = malloc(n * sizeof(*gt_info));
     if (!gt_info) {
@@ -70,6 +71,8 @@ PairwiseMatrices *get_vcf_pairwise_matrices(const char *filename, char *regions)
 
         int max_ploidy = ngt / n;
         int n_allele = rec->n_allele;
+
+        n_variants++;
 
         for (int k = 0; k < n; k++) {
             int32_t *gt_k = gt_arr + k * max_ploidy;
@@ -118,6 +121,17 @@ PairwiseMatrices *get_vcf_pairwise_matrices(const char *filename, char *regions)
         bcf_sr_destroy(sr);
         free(gt_info);
         return NULL;
+    }
+
+    if (normalize && n_variants > 0) {
+        for (size_t i = 0; i < n; i++) {
+            for (size_t j = i + 1; j < n; j++) {
+                pairwise_matrices->dist_matrix[i][j] = pairwise_matrices->dist_matrix[i][j] / n_variants;
+                pairwise_matrices->dist_matrix[j][i] = pairwise_matrices->dist_matrix[j][i] / n_variants;
+                pairwise_matrices->sim_matrix[i][j] = pairwise_matrices->sim_matrix[i][j] / n_variants;
+                pairwise_matrices->sim_matrix[j][i] = pairwise_matrices->sim_matrix[j][i] / n_variants;
+            }
+        }
     }
 
     bcf_sr_destroy(sr);

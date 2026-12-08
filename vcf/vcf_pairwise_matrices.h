@@ -30,7 +30,7 @@ typedef struct {
 } PairwiseMatrices;
 
 // Main functions
-PairwiseMatrices *get_vcf_pairwise_matrices(const char *filename, char *regions);
+PairwiseMatrices *get_vcf_pairwise_matrices(const char *filename, char *regions, bool normalize);
 PairwiseMatrices *easy_get_vcf_pairwise_matrices(const char *filename, char *regions, bool normalize);
 
 // Genotype functions
