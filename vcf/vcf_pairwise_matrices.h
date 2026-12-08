@@ -24,8 +24,8 @@ typedef struct {
 } PairwiseMatrixInfo;
 
 typedef struct {
-    double **dist_matrix;
-    double **sim_matrix;
+    double *dist_matrix;
+    double *sim_matrix;
     PairwiseMatrixInfo pm_info;
 } PairwiseMatrices;
 

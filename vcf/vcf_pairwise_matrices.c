@@ -95,13 +95,13 @@ PairwiseMatrices *get_vcf_pairwise_matrices(const char *filename, char *regions,
                 GtComparisonResult result = gt_cmp(gt_info[i], gt_info[j], n_allele);
                 switch(result) {
                     case GT_MISMATCH: {
-                        pairwise_matrices->dist_matrix[i][j]++;
-                        pairwise_matrices->dist_matrix[j][i]++;
+                        pairwise_matrices->dist_matrix[i * n + j]++;
+                        pairwise_matrices->dist_matrix[j * n + i]++;
                     }
                     break;                        
                     case GT_MATCH: {
-                        pairwise_matrices->sim_matrix[i][j]++;
-                        pairwise_matrices->sim_matrix[j][i]++;                       
+                        pairwise_matrices->sim_matrix[i * n + j]++;
+                        pairwise_matrices->sim_matrix[j * n + i]++;                       
                     }
                 }                    
             }
@@ -126,10 +126,10 @@ PairwiseMatrices *get_vcf_pairwise_matrices(const char *filename, char *regions,
     if (normalize && n_variants > 0) {
         for (size_t i = 0; i < n; i++) {
             for (size_t j = i + 1; j < n; j++) {
-                pairwise_matrices->dist_matrix[i][j] = pairwise_matrices->dist_matrix[i][j] / n_variants;
-                pairwise_matrices->dist_matrix[j][i] = pairwise_matrices->dist_matrix[j][i] / n_variants;
-                pairwise_matrices->sim_matrix[i][j] = pairwise_matrices->sim_matrix[i][j] / n_variants;
-                pairwise_matrices->sim_matrix[j][i] = pairwise_matrices->sim_matrix[j][i] / n_variants;
+                pairwise_matrices->dist_matrix[i * n + j] = pairwise_matrices->dist_matrix[i * n + j] / n_variants;
+                pairwise_matrices->dist_matrix[j * n + i] = pairwise_matrices->dist_matrix[j * n + i] / n_variants;
+                pairwise_matrices->sim_matrix[i * n + j] = pairwise_matrices->sim_matrix[i * n + j] / n_variants;
+                pairwise_matrices->sim_matrix[j * n + i] = pairwise_matrices->sim_matrix[j * n + i] / n_variants;
             }
         }
     }
@@ -217,7 +217,7 @@ PairwiseMatrices *easy_get_vcf_pairwise_matrices(const char *filename, char *reg
 
                 int32_t *gt_j = gt_arr + j * max_ploidy;
                 if (full[j] && memcmp(gt_i, gt_j, max_ploidy * sizeof(int32_t)) == 0)
-                    pairwise_matrices->sim_matrix[i][j]++;
+                    pairwise_matrices->sim_matrix[i * n + j]++;
                 
             }
         }
@@ -235,20 +235,20 @@ PairwiseMatrices *easy_get_vcf_pairwise_matrices(const char *filename, char *reg
     if (normalize && n_variants > 0) {
         for (size_t i = 0; i < n; i++) {
             for (size_t j = i + 1; j < n; j++) {
-                double s = pairwise_matrices->sim_matrix[i][j] / n_variants;
-                pairwise_matrices->sim_matrix[i][j] = s;
-                pairwise_matrices->sim_matrix[j][i]  = s;
-                pairwise_matrices->dist_matrix[i][j] = 1.0 - s;
-                pairwise_matrices->dist_matrix[j][i] = 1.0 - s;
+                double s = pairwise_matrices->sim_matrix[i * n + j] / n_variants;
+                pairwise_matrices->sim_matrix[i * n + j] = s;
+                pairwise_matrices->sim_matrix[j * n + i]  = s;
+                pairwise_matrices->dist_matrix[i * n + j] = 1.0 - s;
+                pairwise_matrices->dist_matrix[j * n + i] = 1.0 - s;
             }
         }
     } else {
         for (size_t i = 0; i < n; i++) {
             for (size_t j = i + 1; j < n; j++) {
-                int s = pairwise_matrices->sim_matrix[i][j];
-                pairwise_matrices->sim_matrix[j][i]  = s;
-                pairwise_matrices->dist_matrix[i][j] = n_variants - s;
-                pairwise_matrices->dist_matrix[j][i] = n_variants - s;
+                int s = pairwise_matrices->sim_matrix[i * n + j];
+                pairwise_matrices->sim_matrix[j * n + i]  = s;
+                pairwise_matrices->dist_matrix[i * n + j] = n_variants - s;
+                pairwise_matrices->dist_matrix[j * n + i] = n_variants - s;
             }
         }
     }
@@ -391,36 +391,19 @@ PairwiseMatrices *init_pairwise_matrices(const bcf_hdr_t *hdr) {
 
     size_t n = (size_t)n_samples;
 
-    double **dist_matrix = malloc(n * sizeof(double *));
+    double *dist_matrix = calloc(n * n, sizeof(double));
     if (!dist_matrix) {
         return NULL;
     }
 
-    double *dist_data = calloc(n * n, sizeof(double));
-    if (!dist_data) {
-        free(dist_matrix);
-        return NULL;
-    }
-
-    double **sim_matrix = malloc(n * sizeof(double *));
+    double *sim_matrix = calloc(n * n, sizeof(double));
     if (!sim_matrix) {
         free(dist_matrix);
-        free(dist_data);
-        return NULL;
-    }
-
-    double *sim_data = calloc(n * n, sizeof(double));
-    if (!sim_data) {
-        free(dist_matrix);
-        free(dist_data);
-        free(sim_matrix);
         return NULL;
     }
 
     PairwiseMatrices *pairwise_matrices = malloc(sizeof(PairwiseMatrices));
     if (!pairwise_matrices) {
-        free(dist_data);
-        free(sim_data);
         free(dist_matrix);
         free(sim_matrix);
         return NULL;
@@ -428,8 +411,6 @@ PairwiseMatrices *init_pairwise_matrices(const bcf_hdr_t *hdr) {
 
     char **samples = malloc(n * sizeof(char *));
     if(!samples) {
-        free(dist_data);
-        free(sim_data);
         free(dist_matrix);
         free(sim_matrix);
         free(pairwise_matrices);
@@ -437,15 +418,10 @@ PairwiseMatrices *init_pairwise_matrices(const bcf_hdr_t *hdr) {
     }
 
     for (int i = 0; i < n; i++) {
-        dist_matrix[i] = dist_data + (i * n);
-        sim_matrix[i] = sim_data + (i * n);
-
         samples[i] = strdup(hdr->samples[i]);
         if (!samples[i]) {
             for (int j = 0; j < i; j++)
                 free(samples[j]);
-            free(dist_data);
-            free(sim_data);
             free(dist_matrix);
             free(sim_matrix);
             free(pairwise_matrices);
@@ -467,15 +443,8 @@ void free_pairwise_matrices(PairwiseMatrices *pairwise_matrices) {
     if (!pairwise_matrices)
         return;
 
-    if (pairwise_matrices->dist_matrix) {
-        free(pairwise_matrices->dist_matrix[0]);
-        free(pairwise_matrices->dist_matrix);
-    }
-
-    if (pairwise_matrices->sim_matrix) {
-        free(pairwise_matrices->sim_matrix[0]);
-        free(pairwise_matrices->sim_matrix);
-    }
+    free(pairwise_matrices->dist_matrix);
+    free(pairwise_matrices->sim_matrix);
 
     if (pairwise_matrices->pm_info.samples) {
         for (size_t i = 0; i < pairwise_matrices->pm_info.n_samples; i++)
@@ -488,7 +457,7 @@ void free_pairwise_matrices(PairwiseMatrices *pairwise_matrices) {
 
 int save_pairwise_matrices_bin(const char *filename1, const char *filename2, PairwiseMatrices *pairwise_matrices) {
 
-    if (!pairwise_matrices || !pairwise_matrices->dist_matrix || !pairwise_matrices->dist_matrix[0] || pairwise_matrices->pm_info.n_samples <= 0){
+    if (!pairwise_matrices || !pairwise_matrices->dist_matrix || pairwise_matrices->pm_info.n_samples <= 0){
         return -1;
     }
 
@@ -500,7 +469,7 @@ int save_pairwise_matrices_bin(const char *filename1, const char *filename2, Pai
     }
 
     size_t dim = n * n;
-    size_t writed = fwrite(pairwise_matrices->dist_matrix[0], sizeof(double), dim, file);
+    size_t writed = fwrite(pairwise_matrices->dist_matrix, sizeof(double), dim, file);
 
     fclose(file);
 
@@ -509,7 +478,7 @@ int save_pairwise_matrices_bin(const char *filename1, const char *filename2, Pai
         return -2;
     }
 
-    writed += fwrite(pairwise_matrices->sim_matrix[0], sizeof(double), dim, file);
+    writed += fwrite(pairwise_matrices->sim_matrix, sizeof(double), dim, file);
 
     fclose(file);
 
@@ -526,8 +495,6 @@ int save_pairwise_matrices_tsv(const char *filename1, const char *filename2, Pai
         !pairwise_matrices->sim_matrix ||
         pairwise_matrices->pm_info.n_samples <= 0 ||
         !pairwise_matrices->pm_info.samples ||
-        !pairwise_matrices->dist_matrix[0] ||
-        !pairwise_matrices->sim_matrix[0] ||
         !filename1 || !filename2) {
         return -1;
     }
@@ -550,7 +517,7 @@ int save_pairwise_matrices_tsv(const char *filename1, const char *filename2, Pai
         fprintf(file, "%s", samples[i]);
 
         for (int j = 0; j < n; j++) {
-            fprintf(file, "\t%f", pairwise_matrices->dist_matrix[i][j]);
+            fprintf(file, "\t%f", pairwise_matrices->dist_matrix[(size_t)i * n + j]);
         }
 
         fprintf(file, "\n");
@@ -575,7 +542,7 @@ int save_pairwise_matrices_tsv(const char *filename1, const char *filename2, Pai
         fprintf(file, "%s", samples[i]);
 
         for (int j = 0; j < n; j++) {
-            fprintf(file, "\t%f", pairwise_matrices->sim_matrix[i][j]);
+            fprintf(file, "\t%f", pairwise_matrices->sim_matrix[(size_t)i * n + j]);
         }
 
         fprintf(file, "\n");
