@@ -90,6 +90,15 @@ PairwiseMatrices *get_vcf_pairwise_matrices(const char *fn, char *regions, bool 
                         pairwise_matrices->sim_mtx[i * n + j]++;
                         pairwise_matrices->sim_mtx[j * n + i]++;                       
                     }
+                    break;
+                    case GT_UNKNOWN: {
+                        break;
+                    }
+                    break;                        
+                    case GT_DIFF_PLOIDY: {
+                        break;                     
+                    }
+                    break;
                 }                    
             }
         }  
@@ -385,8 +394,10 @@ void free_pairwise_matrices(PairwiseMatrices *pairwise_matrices) {
     free(pairwise_matrices->dist_mtx);
     free(pairwise_matrices->sim_mtx);
 
+    size_t n = pairwise_matrices->pm_info.n_samples;
+
     if (pairwise_matrices->pm_info.samples) {
-        for (size_t i = 0; i < pairwise_matrices->pm_info.n_samples; i++)
+        for (size_t i = 0; i < n; i++)
             free(pairwise_matrices->pm_info.samples[i]);
         free(pairwise_matrices->pm_info.samples);
     }
@@ -425,8 +436,8 @@ char *format_regions(char *list[], int start_idx, int n) {
     if (!list || start_idx < 0 || n < 0 || start_idx >= n)
         return NULL;
 
-    size_t len = 1; 
-    for (size_t i = start_idx; i < n; i++) {
+    int len = 1; 
+    for (int i = start_idx; i < n; i++) {
         if (!list[i])
             return NULL;
         len += strlen(list[i]) + (i > start_idx ? 1 : 0);
@@ -438,7 +449,7 @@ char *format_regions(char *list[], int start_idx, int n) {
 
     regions[0] = '\0';
 
-    for (size_t i = start_idx; i < n; i++) {
+    for (int i = start_idx; i < n; i++) {
         if (i > start_idx)
             strcat(regions, ",");
         strcat(regions, list[i]);
