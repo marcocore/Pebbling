@@ -2,8 +2,9 @@
 #include <stdlib.h>
 #include <stdbool.h>
 #include <stdint.h>
-#include <htslib/synced_bcf_reader.h>
 #include <string.h>
+#include <math.h>
+#include <htslib/synced_bcf_reader.h>
 #include "vcf_pairwise_matrices.h"
 
 // Helper functions declaration
@@ -24,7 +25,6 @@ PairwiseMatrices *get_vcf_pairwise_matrices(const char *fn, char *regions, bool 
     int32_t *gt_arr = NULL;
     int ngt_arr = 0;
     size_t n = (size_t)pairwise_matrices->pm_info.n_samples;
-    int n_variants = 0;
 
     GenotypeInfo **gt_info = malloc(n * sizeof(*gt_info));
     if (!gt_info) {
@@ -58,8 +58,6 @@ PairwiseMatrices *get_vcf_pairwise_matrices(const char *fn, char *regions, bool 
 
         int max_ploidy = ngt / n;
         int n_allele = rec->n_allele;
-
-        n_variants++;
 
         for (size_t k = 0; k < n; k++) {
             int32_t *gt_k = gt_arr + k * max_ploidy;
@@ -117,11 +115,16 @@ PairwiseMatrices *get_vcf_pairwise_matrices(const char *fn, char *regions, bool 
         return NULL;
     }
 
-    if (normalize && n_variants > 0) {
+    if (normalize) {
         for (size_t i = 0; i < n; i++) {
             for (size_t j = i + 1; j < n; j++) {
-                double dist = pairwise_matrices->dist_mtx[i * n + j] / n_variants;
-                double sim = pairwise_matrices->sim_mtx[i * n + j] / n_variants;
+                double mismatch = pairwise_matrices->dist_mtx[i * n + j];
+                double match = pairwise_matrices->sim_mtx[i * n + j];
+
+                double compared = mismatch + match;
+                double dist = (compared > 0) ? mismatch / compared : NAN;
+                double sim = (compared > 0) ? match / compared : NAN;
+
                 pairwise_matrices->dist_mtx[i * n + j] = dist;
                 pairwise_matrices->dist_mtx[j * n + i] = dist;
                 pairwise_matrices->sim_mtx[i * n + j] = sim;
