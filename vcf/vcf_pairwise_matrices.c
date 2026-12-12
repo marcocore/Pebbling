@@ -76,26 +76,22 @@ PairwiseMatrices *get_vcf_pairwise_matrices(const char *fn, char *regions, bool 
         }
 
         for (size_t i = 0; i < n; i++) {
+            double *dist_row = pairwise_matrices->dist_mtx + i * n;
+            double *sim_row = pairwise_matrices->sim_mtx + i * n;
+
             for (size_t j = i + 1; j < n; j++) {
-                GtComparisonResult result = gt_cmp(gt_info[i], gt_info[j], n_allele);
-                switch(result) {
-                    case GT_MISMATCH: {
-                        pairwise_matrices->dist_mtx[i * n + j]++;
-                        pairwise_matrices->dist_mtx[j * n + i]++;
-                    }
+                switch(gt_cmp(gt_info[i], gt_info[j], n_allele)) {
+                    case GT_MISMATCH:
+                        dist_row[j]++;
                     break;                        
-                    case GT_MATCH: {
-                        pairwise_matrices->sim_mtx[i * n + j]++;
-                        pairwise_matrices->sim_mtx[j * n + i]++;                       
-                    }
+                    case GT_MATCH:
+                        sim_row[j]++;                      
                     break;
-                    case GT_UNKNOWN: {
+                    case GT_UNKNOWN:
                         break;
-                    }
                     break;                        
-                    case GT_DIFF_PLOIDY: {
+                    case GT_DIFF_PLOIDY:
                         break;                     
-                    }
                     break;
                 }                    
             }
@@ -115,21 +111,24 @@ PairwiseMatrices *get_vcf_pairwise_matrices(const char *fn, char *regions, bool 
         return NULL;
     }
 
-    if (normalize) {
-        for (size_t i = 0; i < n; i++) {
-            for (size_t j = i + 1; j < n; j++) {
-                double mismatch = pairwise_matrices->dist_mtx[i * n + j];
-                double match = pairwise_matrices->sim_mtx[i * n + j];
+    for (size_t i = 0; i < n; i++) {
+        double *dist_row = pairwise_matrices->dist_mtx + i * n;
+        double *sim_row = pairwise_matrices->sim_mtx + i * n;
 
-                double compared = mismatch + match;
-                double dist = (compared > 0) ? mismatch / compared : NAN;
-                double sim = (compared > 0) ? match / compared : NAN;
+        for (size_t j = i + 1; j < n; j++) {
+            double d = dist_row[j];
+            double s = sim_row[j];
 
-                pairwise_matrices->dist_mtx[i * n + j] = dist;
-                pairwise_matrices->dist_mtx[j * n + i] = dist;
-                pairwise_matrices->sim_mtx[i * n + j] = sim;
-                pairwise_matrices->sim_mtx[j * n + i] = sim;
+            if (normalize) {
+                double c = d + s;
+                d = (c > 0) ? d / c : NAN;
+                s = (c > 0) ? s / c : NAN;
+                dist_row[j] = d;
+                sim_row[j]  = s;
             }
+
+            pairwise_matrices->dist_mtx[j * n + i] = d;
+            pairwise_matrices->sim_mtx[j * n + i] = s;
         }
     }
 
@@ -212,27 +211,26 @@ PairwiseMatrices *easy_get_vcf_pairwise_matrices(const char *fn, char *regions, 
         return NULL;
     }
 
-    if (normalize && n_variants > 0) {
-        for (size_t i = 0; i < n; i++) {
-            for (size_t j = i + 1; j < n; j++) {
-                double s = pairwise_matrices->sim_mtx[i * n + j] / n_variants;
-                pairwise_matrices->sim_mtx[i * n + j] = s;
-                pairwise_matrices->sim_mtx[j * n + i]  = s;
-                pairwise_matrices->dist_mtx[i * n + j] = 1.0 - s;
-                pairwise_matrices->dist_mtx[j * n + i] = 1.0 - s;
+    for (size_t i = 0; i < n; i++) {
+        double *dist_row = pairwise_matrices->dist_mtx + i * n;
+        double *sim_row = pairwise_matrices->sim_mtx + i * n;
+
+        for (size_t j = i + 1; j < n; j++) {
+            double s = sim_row[j];
+            double d = n_variants - s;
+
+            if (normalize && n_variants > 0) {
+                s /= n_variants;
+                d = 1.0 - s;
             }
-        }
-    } else {
-        for (size_t i = 0; i < n; i++) {
-            for (size_t j = i + 1; j < n; j++) {
-                int s = pairwise_matrices->sim_mtx[i * n + j];
-                pairwise_matrices->sim_mtx[j * n + i]  = s;
-                pairwise_matrices->dist_mtx[i * n + j] = n_variants - s;
-                pairwise_matrices->dist_mtx[j * n + i] = n_variants - s;
-            }
+
+            sim_row[j] = s;
+            dist_row[j] = d;
+            pairwise_matrices->dist_mtx[j * n + i] = d;
+            pairwise_matrices->sim_mtx[j * n + i] = s;
         }
     }
-    
+
     free(full);
     bcf_sr_destroy(sr);
     free(gt_arr); 
