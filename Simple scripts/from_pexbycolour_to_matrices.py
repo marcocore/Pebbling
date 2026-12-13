@@ -17,8 +17,6 @@ with open(filename, 'r') as f:
             kmers = line.split(",")
             kmers_per_color[color].update(kmers)
 
-kmers_per_color.pop("GRCh38", None)  # missing in the vcf
-
 samples = list(kmers_per_color.keys())
 n = len(samples)
 
