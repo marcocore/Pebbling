@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
-#include "vcf_pairwise_matrices.h"
+#include "vcf_distance_matrix.h"
 
 int main(int argc, char **argv) {
     if (argc < 5) {
@@ -17,15 +17,15 @@ int main(int argc, char **argv) {
     if (!regions)
         return 1;
 
-    PairwiseMatrices *pairwise_matrices = easy_get_vcf_pairwise_matrices(fn_in, regions, true);
-    if (!pairwise_matrices) {
+    VcfDistanceMatrix *dist_mtx = get_vcf_distance_matrix(fn_in, regions);
+    if (!dist_mtx) {
         free(regions);
         return 1;
     }
 
-    int saved = save_pairwise_matrices_tsv(fn_out1, fn_out2, pairwise_matrices);
+    int saved = save_vcf_distance_matrix_tsv(fn_out1, fn_out2, dist_mtx);
 
-    free_pairwise_matrices(pairwise_matrices);
+    free_vcf_distance_matrix(dist_mtx);
     free(regions);
     
     if(saved)
